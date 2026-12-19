@@ -1,3 +1,4 @@
+/* voice-calc-build:6 */
 /* Safe arithmetic parser. No eval(), Function(), or remote calculation. */
 (function(root){
 'use strict';
@@ -147,6 +148,49 @@ function calculate(input,previous){
  }
  return [{formula:shown,value}];
 }
-const api={calculate,normalize,solve,kanjiInt,display};
+// Speech recognizers may repeat a completed result at session boundaries.
+// Only deduplicate a complete expression (not single digits or operator fragments).
+function speechKey(text){return String(text).normalize('NFKC').replace(/[\s、。！？?!]/g,'')}
+function completeExpression(text,previous){
+ try{
+  const item=calculate(text,previous)[0];
+  return /[＋−×÷]/.test(item.formula.replace(/^\s*[−＋]/,''))?item:null;
+ }catch{return null}
+}
+function mergeSpeech(base,chunk,previous){
+ base=String(base||'');chunk=String(chunk||'');
+ if(!base||!chunk)return {text:base||chunk,duplicate:false};
+ const a=speechKey(base),b=speechKey(chunk);
+ const first=completeExpression(base,previous),second=completeExpression(chunk,previous);
+ if(first&&second&&(a===b||first.formula===second.formula))return {text:base,duplicate:true};
+ // Some Android recognizers return the entire preceding formula plus extra speech.
+ // Accept a cumulative snapshot only when the added text starts with a continuation operator.
+ if(first&&b.startsWith(a)&&b.length>a.length&&/^(?:[+\-*/÷×＋−%]|足|引|掛|割|たす|ひく|かけ|わる|の|その)/.test(b.slice(a.length))&&second)
+  return {text:chunk,duplicate:true};
+ // Never quietly fuse two different complete expressions without a connector.
+ // If the incoming segment itself has no leading operation, the user must confirm.
+ if(first&&second&&!/^(?:[+\-*/÷×＋−]|足|引|掛|割|たす|ひく|かけ|わる|の|その)/.test(b))
+  return {text:base+' '+chunk,duplicate:false,conflict:true};
+ return {text:base+chunk,duplicate:false};
+}
+// A repeat inside one opaque transcript has no result-boundary evidence.
+// Offer both valid interpretations instead of silently changing the number.
+function repeatedSpeechChoices(raw,previous){
+ const key=speechKey(raw);
+ for(let n=2;n<=4;n++){
+  if(key.length%n)continue;
+  const part=key.slice(0,key.length/n);
+  if(part.repeat(n)!==key)continue;
+  const shorter=completeExpression(part,previous);
+  if(!shorter)continue;
+  let full;
+  try{full=calculate(raw,previous)[0]}catch{}
+  if(full&&full.formula!==shorter.formula)return [shorter,full];
+  if(!full)return [shorter];
+ }
+ return null;
+}
+
+const api={calculate,normalize,solve,kanjiInt,display,mergeSpeech,repeatedSpeechChoices};
 if(typeof module!=='undefined')module.exports=api;else root.VoiceCalc=api;
 })(typeof window!=='undefined'?window:globalThis);
