@@ -3,11 +3,12 @@ const $=id=>document.getElementById(id);
 const get=(k,f)=>{try{return JSON.parse(localStorage.getItem('voice-calc-'+k))??f}catch{return f}};
 const put=(k,v)=>{try{localStorage.setItem('voice-calc-'+k,JSON.stringify(v))}catch{}};
 let history=get('history',[]);if(!Array.isArray(history))history=[];
+let lastRaw='';
 let speakEnabled=get('speak',true),previous=null,pending=[],recognition=null,active=false,epoch=0,stage='idle',speechTimer=0,capture=null;
 const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
 const synth=window.speechSynthesis;
 $('handsfree').checked=get('handsfree',true);$('local').checked=get('local',false);
-$('pauseSeconds').value=String([3,5,8].includes(get('pause-seconds',5))?get('pause-seconds',5):5);
+$('pauseSeconds').value=String([0,3,5,8,12].includes(get('pause-seconds',8))?get('pause-seconds',8):8);
 for(let i=0;i<29;i++){const el=document.createElement('i');el.style.setProperty('--j',i);el.style.setProperty('--h',String(4+Math.round(15*Math.sin(Math.PI*(i+1)/30)**2)));$('wave').append(el)}
 function setStage(next,message){
  stage=next;$('ring').classList.toggle('listening',next==='listening');$('ring').classList.toggle('speaking',next==='speaking');
@@ -55,10 +56,11 @@ function showChoices(list,raw){
  list.forEach((item,i)=>{const b=document.createElement('button');b.className='glass';b.textContent=(i+1)+'．'+item.formula+' ＝ '+item.value;b.onclick=()=>{if(active)stopVoice();choose(i)};box.append(b)});
  setStage('idle','1番、または2番と話してください');say('どちらの計算ですか？ 1番か2番を選んでください。');
 }
-function clearDisplay(announce=false){pending=[];previous=null;$('confirm').replaceChildren();$('confirm').hidden=true;$('formula').textContent='';$('result').textContent='0';$('transcript').textContent='マイクに向かって話してください';$('input').value='';if(announce)say('クリアしました。');else setStage('idle','タップして音声入力')}
+function clearDisplay(announce=false){lastRaw='';$('editVoice').hidden=true;pending=[];previous=null;$('confirm').replaceChildren();$('confirm').hidden=true;$('formula').textContent='';$('result').textContent='0';$('transcript').textContent='マイクに向かって話してください';$('input').value='';if(announce)say('クリアしました。');else setStage('idle','タップして音声入力')}
 function showHistory(){renderHistory();$('historyDialog').showModal()}
 function renderHistory(){const el=$('historyList');el.replaceChildren();if(!history.length){const p=document.createElement('p');p.className='empty';p.textContent='まだ計算履歴がありません';el.append(p)}for(const item of history){const b=document.createElement('button');b.className='history-entry';const q=document.createElement('span'),a=document.createElement('strong');q.textContent=item.formula;a.textContent=String(item.value);b.append(q,a);b.onclick=()=>{previous=item.value;$('formula').textContent=item.formula;$('result').textContent=String(item.value);$('transcript').textContent='履歴から表示';$('historyDialog').close()};el.append(b)}}
 function processText(raw){
+ lastRaw=raw;$('editVoice').hidden=false;
  const command=raw.normalize('NFKC').replace(/[\s、。！？?!]/g,'');
  if(!command)return;
  if(/^(?:ストップ|止めて|停止|終了|おしまい|音声入力を停止)$/.test(command)){stopVoice();return}
@@ -67,10 +69,10 @@ function processText(raw){
  if(/^(?:もう一度|もう一回|答えを読んで|結果を読んで)$/.test(command)){if(previous!==null)say('答えは、'+previous+'です。');else say('計算式を話してください。');return}
  if(pending.length){if(/^(?:1|一)(?:番|つ目)?$/.test(command)){choose(0);return}if(/^(?:2|二)(?:番|つ目)?$/.test(command)){choose(1);return}}
  try{const list=VoiceCalc.calculate(raw,previous);if(list.length>1)showChoices(list,raw);else showResult(list[0],raw)}
- catch(e){$('transcript').textContent=raw;$('formula').textContent=e.message;$('result').textContent='—';pending=[];$('confirm').hidden=true;setStage('idle','式をもう一度確認してください');say('計算式を確認してください。')}
+ catch(e){$('input').value=raw;$('tools').hidden=false;$('toggleText').setAttribute('aria-expanded','true');$('transcript').textContent=raw;$('formula').textContent=e.message;$('result').textContent='—';pending=[];$('confirm').hidden=true;setStage('idle','式をもう一度確認してください');say('計算式を確認してください。')}
 }
-const MAX_CAPTURE_MS=60000,MAX_EMPTY_RETRIES=3;
-function pauseMs(){return Number($('pauseSeconds').value||5)*1000}
+const MAX_CAPTURE_MS=120000,MAX_EMPTY_RETRIES=3;
+function pauseMs(){const n=Number($('pauseSeconds').value);return n===0?Infinity:n*1000}
 function clearCapture(){
  if(!capture)return;for(const timer of ['quiet','deadline','retry','watchdog'])clearTimeout(capture[timer]);capture=null;
 }
@@ -105,6 +107,7 @@ function requestFinish(c){
 function scheduleQuiet(c){
  if(!validCapture(c)||c.wantFinish)return;
  clearTimeout(c.quiet);
+ if(!Number.isFinite(pauseMs()))return;
  c.quiet=setTimeout(()=>{if(validCapture(c))requestFinish(c)},pauseMs());
 }
 function scheduleRetry(c){
@@ -136,8 +139,8 @@ async function beginRecognition(c=capture||newCapture()){
    c.preview=c.buffer+segmentInterim;
    if(c.wantFinish||segmentInterim){finishCapture(c);return}
    if(Date.now()-c.started>=MAX_CAPTURE_MS){finishCapture(c);return}
-   if(!segmentFinal&&!segmentInterim&&!c.buffer){
-    if(++c.retries>MAX_EMPTY_RETRIES){stopVoice('声を検出できませんでした。マイクに少し近づいてお試しください');return}
+   if(!segmentFinal&&!segmentInterim){
+    if(++c.retries>MAX_EMPTY_RETRIES){if(c.buffer){if(Number.isFinite(pauseMs())){finishCapture(c);return}c.retries=0}else{stopVoice('声を検出できませんでした。マイクに少し近づいてお試しください');return}}
    }
    if(c.buffer&&Date.now()-c.lastVoice>=pauseMs()){finishCapture(c);return}
    if(c.buffer||c.preview){$('transcript').textContent=c.preview||c.buffer;scheduleQuiet(c)}
@@ -167,6 +170,7 @@ async function beginRecognition(c=capture||newCapture()){
   r.start();setStage('listening','音声認識を準備中…');
  }catch{if(validCapture(c))stopVoice('音声認識を開始できませんでした。文字入力も利用できます')}
 }
+$('editVoice').onclick=()=>{stopVoice();$('tools').hidden=false;$('toggleText').setAttribute('aria-expanded','true');$('input').value=lastRaw;$('input').focus()};
 $('finishVoice').onclick=()=>{if(capture)requestFinish(capture)};
 $('mic').onclick=()=>{
  if(active||stage==='speaking'){stopVoice();return}

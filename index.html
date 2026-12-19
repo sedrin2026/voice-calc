@@ -6,6 +6,7 @@
  <section class="display glass" aria-label="計算結果">
    <div class="display-top"><span id="mode">VOICE INPUT</span><span class="dot" id="dot"></span></div>
    <p class="transcript" id="transcript">マイクに向かって話してください</p>
+   <button class="edit-voice" id="editVoice" hidden>聞き取った言葉を修正</button>
    <div class="formula" id="formula"></div>
    <div class="result-line"><output id="result" aria-live="polite">0</output></div>
    <div id="confirm" class="confirm" hidden></div>
@@ -18,7 +19,7 @@
    <div class="wave" id="wave" aria-hidden="true"></div>
    <p id="status" role="status">タップして音声入力</p>
    <button id="finishVoice" class="glass finish-voice" hidden>計算する</button>
-   <p id="hint">例：千五百割る五百は？</p>
+   <p id="hint">例：三百割る五十の五十％掛ける二百の税込価格は？</p>
  </section>
  <nav class="actions">
   <button class="glass" id="history">履歴</button><button class="glass" id="clear">クリア</button>
@@ -28,9 +29,9 @@
    <label for="input">計算式</label>
    <form id="form"><input id="input" type="text" placeholder="1500÷500" autocomplete="off" aria-label="計算式"><button class="glass" type="submit">計算</button></form>
    <label class="switch"><input type="checkbox" id="handsfree" checked> 続けて音声入力</label>
-   <label class="pause-label" for="pauseSeconds">話し終わるまでの待ち時間</label><select id="pauseSeconds"><option value="3">3秒</option><option value="5">5秒（おすすめ）</option><option value="8">8秒（ゆっくり）</option></select>
+   <label class="pause-label" for="pauseSeconds">話し終わるまでの待ち時間</label><select id="pauseSeconds"><option value="3">3秒</option><option value="5">5秒</option><option value="8">8秒（おすすめ）</option><option value="12">12秒（長文）</option><option value="0">手動で計算する</option></select>
    <label class="switch"><input type="checkbox" id="local"> オフライン音声認識のみ（対応端末）</label>
-   <p>最長60秒を目安に、声が途中で途切れた場合も聞き取りを続けます。端末側の音声認識制限があります。マイクの物理的な感度は端末に依存します。通常の音声認識は端末やブラウザによって通信が発生します。オフライン認識は対応端末のみ利用できます。文字入力による計算はオフライン対応です。</p>
+   <p>最長120秒を目安に、声が途中で途切れた場合も聞き取りを続けます。税込・税抜・消費税額は税率指定なしの場合10％で計算します。8％なども指定できます。金額の端数は明示的に丸めを指定した場合だけ処理します。手動モードは「計算する」または「計算して」で確定します。端末側の音声認識制限があります。マイクの物理的な感度は端末に依存します。通常の音声認識は端末やブラウザによって通信が発生します。オフライン認識は対応端末のみ利用できます。文字入力による計算はオフライン対応です。</p>
  </section>
  <p class="offline" id="offline"></p>
 </main>

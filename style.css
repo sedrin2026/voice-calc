@@ -34,3 +34,5 @@ dialog{border:1px solid #73e8f4aa;border-radius:18px;width:min(92vw,440px);max-h
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
 
 .finish-voice{min-height:36px;font-size:13px;padding:6px 22px;margin-top:4px;color:#e0fbff}.pause-label{display:block;margin-top:6px}.tools select{background:#0b2733;border:1px solid #67c6df;border-radius:8px;color:#e0fbff;font:inherit;padding:8px;width:100%;margin:5px 0}
+
+.edit-voice{align-self:flex-start;border:1px solid #78e9fa65;border-radius:8px;background:#12303b;color:#c6f5ff;font-size:12px;padding:7px 10px;margin:3px 0 7px}
