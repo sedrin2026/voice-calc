@@ -1,4 +1,4 @@
-/* voice-calc-build:6 */
+/* voice-calc-build:7 */
 /* Safe arithmetic parser. No eval(), Function(), or remote calculation. */
 (function(root){
 'use strict';

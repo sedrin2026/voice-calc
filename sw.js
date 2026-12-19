@@ -1,4 +1,4 @@
-const BUILD=6;
+const BUILD=7;
 const CACHE='voice-calc-v'+BUILD;
 const base=self.registration.scope;
 const absolute=p=>new URL(p,base).href;
