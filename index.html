@@ -17,6 +17,7 @@
    </div>
    <div class="wave" id="wave" aria-hidden="true"></div>
    <p id="status" role="status">タップして音声入力</p>
+   <button id="finishVoice" class="glass finish-voice" hidden>計算する</button>
    <p id="hint">例：千五百割る五百は？</p>
  </section>
  <nav class="actions">
@@ -27,8 +28,9 @@
    <label for="input">計算式</label>
    <form id="form"><input id="input" type="text" placeholder="1500÷500" autocomplete="off" aria-label="計算式"><button class="glass" type="submit">計算</button></form>
    <label class="switch"><input type="checkbox" id="handsfree" checked> 続けて音声入力</label>
+   <label class="pause-label" for="pauseSeconds">話し終わるまでの待ち時間</label><select id="pauseSeconds"><option value="3">3秒</option><option value="5">5秒（おすすめ）</option><option value="8">8秒（ゆっくり）</option></select>
    <label class="switch"><input type="checkbox" id="local"> オフライン音声認識のみ（対応端末）</label>
-   <p>通常の音声認識は端末やブラウザによって通信が発生します。オフライン認識は対応端末のみ利用できます。文字入力による計算はオフライン対応です。</p>
+   <p>最長60秒を目安に、声が途中で途切れた場合も聞き取りを続けます。端末側の音声認識制限があります。マイクの物理的な感度は端末に依存します。通常の音声認識は端末やブラウザによって通信が発生します。オフライン認識は対応端末のみ利用できます。文字入力による計算はオフライン対応です。</p>
  </section>
  <p class="offline" id="offline"></p>
 </main>
